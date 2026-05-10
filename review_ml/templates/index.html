@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="alert alert-info shadow-sm">
+      <strong>По заданию (раздел “Классификация тональности”).</strong>
+      Эта страница реализует функцию:
+      <span class="badge text-bg-light">“позитивный/негативный + % уверенности”</span>
+      — см. блок “Проверка тональности” ниже.
+      <br>
+      <strong>По заданию (раздел “Пользователь оставляет отзыв”).</strong>
+      Форма “Оставить отзыв” сохраняет (текст + оценка 1–5) в SQLite.
+      <br>
+      <strong>По заданию (раздел “Рекомендации”).</strong>
+      Блок “Персональные рекомендации” использует user-based collaborative filtering.
+      Уникальный <code>user_id</code> создаётся при первом заходе и хранится во <strong>Flask session</strong> (cookie сессии) —
+      это соответствует формулировке «cookies/сессии»; отдельный логин/пароль в задании не требуется.
+    </div>
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <h5 class="card-title">Проверка тональности</h5>
+        {% if not ml_ok %}
+          <div class="alert alert-warning">
+            Нет файла <code>artifacts/pipeline.joblib</code> (обучение не дошло до конца или не запускали).
+            В каталоге проекта выполните: <code>python -m review_ml.train_models</code> и дождитесь строки «Сохранены классификаторы».
+            Затем обновите страницу (F5).
+          </div>
+        {% endif %}
+        <form method="get" class="mb-3">
+          <textarea name="q" class="form-control" rows="3" placeholder="Текст отзыва (English dataset)">{{ phrase }}</textarea>
+          <button class="btn btn-primary mt-2" type="submit">Предсказать</button>
+        </form>
+        {% if phrase and pred_label %}
+          <p>
+            <strong>Функция:</strong> “позитивный/негативный + % уверенности”<br>
+            <strong>Результат:</strong> {{ pred_label }}, уверенность {{ "%.1f"|format(pred_conf * 100) }}%
+          </p>
+        {% endif %}
+      </div>
+    </div>
+    <div class="card shadow-sm mt-3">
+      <div class="card-body">
+        <h5 class="card-title">Оставить отзыв</h5>
+        <form method="post" action="{{ url_for('add_review') }}">
+          <div class="mb-2">
+            <input class="form-control" name="user_name" placeholder="Имя">
+          </div>
+          <div class="mb-2">
+            <input class="form-control" name="phone" placeholder="Телефон (+7...)">
+          </div>
+          <div class="mb-2">
+            <input class="form-control" name="product" placeholder="Товар" required>
+          </div>
+          <div class="mb-2">
+            <select class="form-select" name="rating">
+              {% for r in range(1,6) %}<option value="{{ r }}">{{ r }}</option>{% endfor %}
+            </select>
+          </div>
+          <textarea class="form-control mb-2" name="text" rows="3" required></textarea>
+          <button class="btn btn-success">Сохранить в SQLite</button>
+        </form>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <h5 class="card-title">Персональные рекомендации</h5>
+        <p class="text-muted small mb-2">
+          User ID в сессии: <strong>{{ session.get('user_id') }}</strong>
+          <a class="btn btn-sm btn-outline-secondary ms-2" href="{{ url_for('new_session_user') }}">Новый пользователь</a>
+        </p>
+        <ul class="list-group">
+          {% for p, s in recs %}
+            <li class="list-group-item d-flex justify-content-between"><span>{{ p }}</span><span class="badge bg-secondary">{{ "%.2f"|format(s) }}</span></li>
+          {% else %}
+            <li class="list-group-item">Нет данных для рекомендаций</li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+    <div class="card shadow-sm mt-3">
+      <div class="card-body">
+        <h5 class="card-title">Прогноз количества отзывов (по заданию)</h5>
+        <p class="text-muted small mb-2">Модель: LinearRegression по лагам 1–3 и дню недели.</p>
+        <ul class="mb-0">
+          {% for d, p in forecast %}
+            <li><strong>{{ d }}</strong>: {{ p }}</li>
+          {% else %}
+            <li class="text-muted">Недостаточно данных для прогноза</li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4 mt-1">
+  <div class="col-md-6">
+    <div class="card shadow-sm"><div class="card-body">
+      {% if rating_fig %}{{ rating_fig|safe }}{% else %}<p class="text-muted">Нет данных для гистограммы</p>{% endif %}
+    </div></div>
+  </div>
+  <div class="col-md-6">
+    <div class="card shadow-sm"><div class="card-body">
+      {% if daily_fig %}{{ daily_fig|safe }}{% else %}<p class="text-muted">Нет данных для динамики</p>{% endif %}
+    </div></div>
+  </div>
+  <div class="col-12">
+    <div class="card shadow-sm"><div class="card-body text-center">
+      <h5 class="card-title">Облако слов</h5>
+      {% if wc_img %}
+        <img class="img-fluid" src="data:image/png;base64,{{ wc_img }}" alt="wordcloud">
+      {% else %}
+        <p class="text-muted">Wordcloud недоступен</p>
+      {% endif %}
+    </div></div>
+  </div>
+</div>
+{% endblock %}

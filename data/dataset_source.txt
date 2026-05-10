@@ -1,0 +1,3 @@
+Источник данных: интернет
+URL: internet: https://huggingface.co/datasets/saattrupdan/womens-clothing-ecommerce-reviews/resolve/main/data/train-00000-of-00001-44ddebcb331919e6.parquet
+Описание: saattrupdan/womens-clothing-ecommerce-reviews (Hugging Face) / зеркала UCI.

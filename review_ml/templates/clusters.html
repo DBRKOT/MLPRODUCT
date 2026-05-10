@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Кластеры — Review ML{% endblock %}
+{% block content %}
+<h2>Кластеризация отзывов</h2>
+<div class="alert alert-info shadow-sm">
+  <strong>По заданию.</strong>
+  Кластеризация векторизованных отзывов (SentenceTransformer):
+  <span class="badge text-bg-light">KMeans</span> и <span class="badge text-bg-light">DBSCAN</span>.
+  Визуализация — PCA (интерактивный plotly). Для каждого кластера: топ‑10 слов и доля позитивных отзывов,
+  по кнопке “Примеры отзывов” показываются тексты.
+</div>
+<p>
+  <a class="btn btn-sm btn-outline-primary" href="{{ url_for('clusters_page', method='kmeans') }}">KMeans</a>
+  <a class="btn btn-sm btn-outline-primary" href="{{ url_for('clusters_page', method='dbscan') }}">DBSCAN</a>
+</p>
+{% if not fig_html %}
+  <div class="alert alert-warning">Нет <code>artifacts/clustering.json</code></div>
+{% else %}
+<div class="card shadow-sm mb-3"><div class="card-body">{{ fig_html|safe }}</div></div>
+<div class="row g-3">
+  {% for s in stats %}
+  <div class="col-md-6">
+    <div class="card h-100 shadow-sm cluster-card" data-method="{{ method }}" data-id="{{ s.id }}">
+      <div class="card-body">
+        <h6 class="card-title">Кластер {{ s.id }} (n={{ s.size }})</h6>
+        <p class="small mb-1"><strong>Топ слова:</strong> {{ ", ".join(s.top_words[:10]) }}</p>
+        <p class="small mb-2"><strong>Доля позитива:</strong> {% if s.positive_share is not none %}{{ "%.1f"|format(s.positive_share * 100) }}%{% else %}—{% endif %}</p>
+        <button class="btn btn-sm btn-secondary btn-samples" type="button">Примеры отзывов</button>
+        <ul class="samples list-unstyled small mt-2"></ul>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+<script>
+document.querySelectorAll('.btn-samples').forEach(btn => {
+  btn.addEventListener('click', (e) => {
+    const card = e.target.closest('.cluster-card');
+    const method = card.dataset.method;
+    const id = card.dataset.id;
+    const ul = card.querySelector('.samples');
+    ul.innerHTML = '<li>Загрузка…</li>';
+    fetch(`{{ url_for('cluster_samples') }}?method=${method}&id=${id}`)
+      .then(r => r.json())
+      .then(data => {
+        ul.innerHTML = '';
+        (data.samples || []).forEach(t => {
+          const li = document.createElement('li');
+          li.className = 'border-bottom py-1';
+          li.textContent = t;
+          ul.appendChild(li);
+        });
+      });
+  });
+});
+</script>
+{% endblock %}

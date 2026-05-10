@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}Модели — Review ML{% endblock %}
+{% block content %}
+<h2>Сравнение моделей тональности</h2>
+<div class="alert alert-info shadow-sm">
+  <strong>По заданию.</strong>
+  Здесь сравниваются 3+ модели классификации тональности (LogisticRegression, RandomForest, XGBoost)
+  и дополнительно MLPClassifier и CatBoost. Показаны метрики (Accuracy, Precision, Recall, F1)
+  <strong>до</strong> и <strong>после</strong> подбора гиперпараметров (GridSearchCV).
+</div>
+{% if not rows %}
+  <div class="alert alert-warning">Нет <code>artifacts/metrics_comparison.json</code>. Запустите обучение.</div>
+{% else %}
+<p class="lead mb-3">
+  <strong>Вывод по F1 после тюнинга:</strong> лучше всего на этом прогоне —
+  <span class="badge text-bg-success">{{ best_model }}</span>
+  (F1 = {{ "%.4f"|format(best_f1) }}).
+</p>
+<div class="table-responsive card shadow-sm mb-4">
+  <table class="table table-sm table-striped table-bordered mb-0 align-middle">
+    <thead class="table-light">
+      <tr>
+        <th rowspan="2" class="text-nowrap">Модель</th>
+        <th colspan="4" class="text-center">До подбора</th>
+        <th colspan="4" class="text-center">После GridSearch</th>
+      </tr>
+      <tr>
+        <th class="text-center">Acc</th><th class="text-center">Prec</th><th class="text-center">Rec</th><th class="text-center">F1</th>
+        <th class="text-center">Acc</th><th class="text-center">Prec</th><th class="text-center">Rec</th><th class="text-center">F1</th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for r in rows %}
+      <tr>
+        <td class="fw-semibold text-nowrap">{{ r.model }}</td>
+        <td class="text-center">{{ "%.3f"|format(r.before.accuracy) }}</td>
+        <td class="text-center">{{ "%.3f"|format(r.before.precision) }}</td>
+        <td class="text-center">{{ "%.3f"|format(r.before.recall) }}</td>
+        <td class="text-center">{{ "%.3f"|format(r.before.f1) }}</td>
+        <td class="text-center">{{ "%.3f"|format(r.after.accuracy) }}</td>
+        <td class="text-center">{{ "%.3f"|format(r.after.precision) }}</td>
+        <td class="text-center">{{ "%.3f"|format(r.after.recall) }}</td>
+        <td class="text-center">{{ "%.3f"|format(r.after.f1) }}</td>
+      </tr>
+      <tr class="table-light">
+        <td colspan="9" class="small py-2">
+          <strong>Лучшие параметры GridSearch:</strong>
+          <ul class="list-unstyled mb-0 mt-1 param-list">
+            {% for k, v in r.best_params.items() %}
+              <li><code>{{ k }}</code> = <span class="text-break">{{ v }}</span></li>
+            {% endfor %}
+          </ul>
+          {% if r.before.f1 == r.after.f1 %}
+            <p class="text-muted mb-0 mt-2 small">
+              Метрики «до» и «после» совпали: либо сетка не нашла улучшения, либо часть комбинаций в GridSearch
+              не обучилась (см. консоль при <code>python -m review_ml.train_models</code>).
+            </p>
+          {% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+<h4 class="mt-4">ROC (после тюнинга)</h4>
+{% for h in rocs %}
+  <div class="mb-3">{{ h|safe }}</div>
+{% endfor %}
+{% endif %}
+{% endblock %}

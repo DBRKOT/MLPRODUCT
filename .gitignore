@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+*.pyc
+.idea/
+artifacts/
+app.log
+*.joblib
+*.npy
+data/reviews.db

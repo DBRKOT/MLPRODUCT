@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Товары — Review ML{% endblock %}
+{% block content %}
+<h2>Статистика по товарам</h2>
+<div class="alert alert-info shadow-sm">
+  <strong>По заданию.</strong>
+  Эта страница показывает:
+  <span class="badge text-bg-light">топ товаров по доле позитива</span>,
+  <span class="badge text-bg-light">средний рейтинг + количество отзывов</span>,
+  а также <span class="badge text-bg-light">5 самых частых слов в негативных отзывах</span>.
+</div>
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="card shadow-sm"><div class="card-body">
+      <h5>Средний рейтинг и число отзывов</h5>
+      <div class="table-responsive">
+        <table class="table table-sm">
+          <thead><tr><th>Товар</th><th>Ср. рейтинг</th><th>N</th></tr></thead>
+          <tbody>
+          {% for _, row in stats.iterrows() %}
+            <tr>
+              <td>{{ row["product"] }}</td>
+              <td>{{ "%.2f"|format(row["avg_rating"]) }}</td>
+              <td>{{ row["n"]|int }}</td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div></div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card shadow-sm"><div class="card-body">
+      <h5>Топ по доле позитива (по заданию)</h5>
+      <div class="table-responsive">
+        <table class="table table-sm">
+          <thead><tr><th>Товар</th><th>Доля позитива</th><th>N</th></tr></thead>
+          <tbody>
+          {% for _, row in pos_share.iterrows() %}
+            <tr>
+              <td>{{ row["product"] }}</td>
+              <td>{{ "%.1f"|format(row["positive_share"] * 100) }}%</td>
+              <td>{{ row["n"]|int }}</td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div></div>
+  </div>
+</div>
+
+<div class="row g-4 mt-1">
+  <div class="col-lg-6">
+    <div class="card shadow-sm"><div class="card-body">
+      <h5>5 самых частых слов в негативных отзывах (по заданию)</h5>
+      <ul class="mb-0">
+        {% for w, c in neg_words %}
+          <li><strong>{{ w }}</strong> — {{ c }}</li>
+        {% else %}
+          <li class="text-muted">Нет негативных отзывов/данных</li>
+        {% endfor %}
+      </ul>
+    </div></div>
+  </div>
+</div>
+{% endblock %}
